@@ -1,0 +1,6 @@
+{
+  "name": "SIAP-Padu Misbahunnur",
+  "description": "Sistem Informasi Akademik & Pesantren Terpadu (SIAP-Padu) untuk Pesantren Tahfizh Al-Qur'an Misbahunnur.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

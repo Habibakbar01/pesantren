@@ -1,0 +1,352 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Tahfidz — SIAP-Padu Misbahunnur</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="cb5a8a5bdfd53807===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'info': '#1D6FA5',
+        'info-container': '#E0F0FA',
+        'on-info-container': '#0E4266',
+        'success': '#157347',
+        'success-container': '#DCF5E7',
+        'on-success-container': '#0B462B',
+        'warning': '#B45309',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'danger': '#BA1A1A',
+        'danger-container': '#FFDAD6',
+        'on-danger-container': '#93000A',
+        'violet': '#6D28D9',
+        'violet-container': '#EDE9FE',
+        'on-violet-container': '#4C1D95',
+        'light-primary': '#004124',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0E5A36',
+        'light-on-primary-container': '#FFFFFF',
+        'light-primary-soft': '#DCF5E7',
+        'light-on-primary-soft': '#00391F',
+        'light-secondary': '#4A6452',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCEAD3',
+        'light-on-secondary-container': '#1D3526',
+        'light-tertiary': '#612328',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#7E393D',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4F7F5',
+        'light-on-background': '#191D19',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#D8DBD5',
+        'light-surface-bright': '#FAFDF7',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F4EF',
+        'light-surface-container': '#ECEFE9',
+        'light-surface-container-high': '#E6E9E3',
+        'light-surface-container-highest': '#E0E3DE',
+        'light-on-surface': '#191D19',
+        'light-surface-variant': '#DBE5DB',
+        'light-on-surface-variant': '#404942',
+        'light-outline': '#707971',
+        'light-outline-variant': '#DCE3DD',
+        'light-inverse-surface': '#2D312E',
+        'light-inverse-on-surface': '#EFF2EC',
+        'light-inverse-primary': '#8FD6A8',
+        'dark-primary': '#8FD6A8',
+        'dark-on-primary': '#00391F',
+        'dark-primary-container': '#0E5A36',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-primary-soft': '#143D28',
+        'dark-on-primary-soft': '#ABF2C2',
+        'dark-secondary': '#B1CEB7',
+        'dark-on-secondary': '#1D3526',
+        'dark-secondary-container': '#354F3E',
+        'dark-on-secondary-container': '#CCEAD3',
+        'dark-tertiary': '#FFB3B4',
+        'dark-on-tertiary': '#581C21',
+        'dark-tertiary-container': '#7E393D',
+        'dark-on-tertiary-container': '#FFDADA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101411',
+        'dark-on-background': '#E0E3DE',
+        'dark-surface': '#161B17',
+        'dark-surface-dim': '#101411',
+        'dark-surface-bright': '#363A36',
+        'dark-surface-container-lowest': '#0B0F0C',
+        'dark-surface-container-low': '#191D19',
+        'dark-surface-container': '#1D211D',
+        'dark-surface-container-high': '#272B27',
+        'dark-surface-container-highest': '#323632',
+        'dark-on-surface': '#E0E3DE',
+        'dark-surface-variant': '#404942',
+        'dark-on-surface-variant': '#BFC9BF',
+        'dark-outline': '#89938A',
+        'dark-outline-variant': '#2F3831',
+        'dark-inverse-surface': '#E0E3DE',
+        'dark-inverse-on-surface': '#2D312E',
+        'dark-inverse-primary': '#246B45',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-screen flex">
+
+  <!-- Persistent Emerald Sidebar -->
+  <aside id="sidebar" class="w-72 shrink-0 bg-light-primary-container text-light-on-primary-container min-h-screen flex flex-col justify-between border-r border-light-primary">
+    <div class="flex flex-col">
+      <div class="bg-light-surface text-light-on-surface px-gutter-md py-gutter-md flex items-center gap-gutter-sm border-b border-light-outline-variant">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBHuVTnmJLwtGcJ8V2pdGYhuaI2irGWDNeoq1M4OyrRK6beNG2shkrT-ubkLYlgI4OyQ2XlCV56k5zCniK2ml8F_Y73DEAfAmastvYszyGWGyN7u62jEgeFM_qQMDbngwDmH-ePP7hcqMzVA_LBsQdA8AE8fONHeOXu4BsFfN7gwEsjsoi6MAlzUm3Q95i4CO92SwzhMtjCjo1gR4Rk7EcZ2aLeMtqELyJByBzVKcpEa8EvCZ7kPDsrGuo" alt="Logo Pesantren Tahfizh Al-Qur&#39;an Misbahunnur" class="w-10 h-10 rounded object-cover border border-light-outline-variant shrink-0" data-stitch-original-src="bcacc95524223055===../../images/misbahunnur_logo.jpg">
+        <div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary-container">PESANTREN TAHFIZH AL-QUR&#39;AN</p>
+          <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">MISBAHUNNUR</p>
+        </div>
+      </div>
+
+      <div class="px-gutter-md py-gutter-md border-b border-light-primary">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-10 h-10 rounded-full bg-light-surface text-light-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">person</span>
+          </div>
+          <div>
+            <p data-design-text-token="title-md" class="font-title text-title-md text-light-on-primary-container">Administrator</p>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm opacity-90">Koordinator Tahfidz</span>
+          </div>
+        </div>
+      </div>
+
+      <nav aria-label="Menu Tahfidz" class="px-gutter-sm py-gutter-md flex flex-col gap-1">
+        <a href="#dashboard-tahfidz" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded bg-light-surface text-light-primary-container font-label text-label-lg">
+          <span class="material-symbols-outlined text-[20px]">menu_book</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Dashboard Tahfidz</span>
+        </a>
+        <a href="#target-hafalan" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-primary-container hover:bg-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">track_changes</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Target Hafalan</span>
+        </a>
+        <a href="#input-setoran" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-primary-container hover:bg-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">add_task</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Input Setoran</span>
+        </a>
+        <a href="#monitoring" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-primary-container hover:bg-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">monitoring</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Monitoring Hafalan</span>
+        </a>
+        <a href="#murajaah" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-primary-container hover:bg-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">autorenew</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Murajaah</span>
+        </a>
+        <a href="#evaluasi" class="flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded text-light-on-primary-container hover:bg-light-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px]">fact_check</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Evaluasi Tahfidz</span>
+        </a>
+      </nav>
+    </div>
+
+    <div class="p-gutter-md border-t border-light-primary">
+      <div class="bg-light-primary rounded-md px-gutter-md py-gutter-sm">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm opacity-80">Tahun Ajaran</p>
+        <p data-design-text-token="label-lg" class="font-label text-label-lg tabular-nums">2024/2025 Genap</p>
+      </div>
+<a href="../dashboard-administrator/DashboardAdministrator.html" class="mt-2 flex items-center gap-2 text-body-sm text-light-on-primary-container opacity-90 hover:opacity-100"><span class="material-symbols-outlined text-[16px]">arrow_back</span><span>Dashboard Admin</span></a>
+      <a href="../login-siap-padu/LoginSIAPPadu.html" class="mt-1.5 flex items-center gap-2 text-body-sm text-light-on-primary-container opacity-90 hover:opacity-100"><span class="material-symbols-outlined text-[16px]">logout</span><span>Ganti Peran / Keluar</span></a>
+    </div>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="bg-light-surface border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-primary-container">Dashboard Tahfidz</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Ringkasan aktivitas Program Tahfidz Al-Qur&#39;an Misbahunnur</p>
+      </div>
+      <div class="flex items-center gap-gutter-sm">
+        <span class="px-3 py-1.5 rounded bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm">Tahfidz Reguler</span>
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary">
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Input Setoran Baru</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">
+      <!-- 6 KPI Cards -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Santri Tahfidz</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">360</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">↑ 12 dari bulan lalu</p>
+        </article>
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Hafalan Tersimpan</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">2.845 Halaman</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">↑ 185 halaman bulan ini</p>
+        </article>
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Target vs Realisasi Bulan Ini</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-primary-container tabular-nums">67% (804 / 1.200)</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Sisa Target: 396 Halaman</p>
+        </article>
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Setoran Hari Ini</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">128</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">↑ 18 dari kemarin</p>
+        </article>
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Murajaah Hari Ini</span>
+          <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">96 Sesi</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">↑ 10 dari kemarin</p>
+        </article>
+        <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Santri Terbaik</span>
+          <p data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Ahmad Fauzan (XI IPA 1)</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-warning tabular-nums">Nilai 97,8 • 589 Halaman</p>
+        </article>
+      </section>
+
+      <!-- Progress Chart + Top 5 Santri -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+        <article data-component-id="card-progress" data-component-type="card" data-component-variant="elevated" class="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Progress Hafalan (6 Bulan Terakhir)</h2>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-success tabular-nums">Capaian Tahun Ini: 81%</span>
+          </header>
+          <svg viewBox="0 0 560 180" class="w-full h-44" role="img" aria-label="Grafik progress target dan realisasi hafalan">
+            <line x1="40" y1="20" x2="540" y2="20" stroke="#DCE3DD" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="65" x2="540" y2="65" stroke="#DCE3DD" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="110" x2="540" y2="110" stroke="#DCE3DD" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="155" x2="540" y2="155" stroke="#BFC9BF" stroke-width="1"></line>
+            <text x="65" y="172" text-anchor="middle" font-size="10" fill="#707971">Des 2024</text>
+            <text x="155" y="172" text-anchor="middle" font-size="10" fill="#707971">Jan 2025</text>
+            <text x="245" y="172" text-anchor="middle" font-size="10" fill="#707971">Feb 2025</text>
+            <text x="335" y="172" text-anchor="middle" font-size="10" fill="#707971">Mar 2025</text>
+            <text x="425" y="172" text-anchor="middle" font-size="10" fill="#707971">Apr 2025</text>
+            <text x="515" y="172" text-anchor="middle" font-size="10" fill="#707971">Mei 2025</text>
+            <!-- Target Line -->
+            <polyline fill="none" stroke="#157347" stroke-width="2.5" points="65,125 155,105 245,85 335,65 425,45 515,28"></polyline>
+            <!-- Realisasi Line -->
+            <polyline fill="none" stroke="#1D6FA5" stroke-width="2.5" points="65,132 155,114 245,98 335,82 425,62 515,48"></polyline>
+          </svg>
+          <div class="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant text-body-sm text-light-on-surface-variant">
+            <span class="tabular-nums">Total Target: 14.400 Halaman</span>
+            <span class="tabular-nums">Total Realisasi: 11.664 Halaman (81%)</span>
+          </div>
+        </article>
+
+        <article data-component-id="card-top5" data-component-type="card" data-component-variant="elevated" class="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Top 5 Santri Hafalan Terbanyak</h2>
+          </header>
+          <ul class="divide-y divide-light-outline-variant">
+            <li class="py-2 first:pt-0 flex items-center justify-between">
+              <div><p class="font-title text-title-md">1. Ahmad Fauzan</p><p class="font-body text-body-sm text-light-on-surface-variant">XI IPA 1</p></div>
+              <div class="text-right"><p class="font-label text-label-md text-light-primary-container tabular-nums">589 hlm</p><p class="font-body text-body-sm text-success tabular-nums">Nilai 97,8</p></div>
+            </li>
+            <li class="py-2 flex items-center justify-between">
+              <div><p class="font-title text-title-md">2. Muhammad Zaki</p><p class="font-body text-body-sm text-light-on-surface-variant">XI IPA 2</p></div>
+              <div class="text-right"><p class="font-label text-label-md text-light-primary-container tabular-nums">512 hlm</p><p class="font-body text-body-sm text-success tabular-nums">Nilai 95,6</p></div>
+            </li>
+            <li class="py-2 flex items-center justify-between">
+              <div><p class="font-title text-title-md">3. Aisyah Humaira</p><p class="font-body text-body-sm text-light-on-surface-variant">X IPA 1</p></div>
+              <div class="text-right"><p class="font-label text-label-md text-light-primary-container tabular-nums">486 hlm</p><p class="font-body text-body-sm text-success tabular-nums">Nilai 94,2</p></div>
+            </li>
+            <li class="py-2 flex items-center justify-between">
+              <div><p class="font-title text-title-md">4. Raihan Aditya</p><p class="font-body text-body-sm text-light-on-surface-variant">X IPA 2</p></div>
+              <div class="text-right"><p class="font-label text-label-md text-light-primary-container tabular-nums">452 hlm</p><p class="font-body text-body-sm text-success tabular-nums">Nilai 93,1</p></div>
+            </li>
+            <li class="py-2 last:pb-0 flex items-center justify-between">
+              <div><p class="font-title text-title-md">5. Fatih Ahmad</p><p class="font-body text-body-sm text-light-on-surface-variant">XI IPA 1</p></div>
+              <div class="text-right"><p class="font-label text-label-md text-light-primary-container tabular-nums">438 hlm</p><p class="font-body text-body-sm text-success tabular-nums">Nilai 92,8</p></div>
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <!-- Hadith Quote Banner -->
+      <blockquote class="bg-light-surface border border-light-outline-variant rounded-md px-gutter-lg py-gutter-md text-center">
+        <p data-design-text-token="body-md" class="font-body text-body-md italic text-light-on-surface">
+          “Sebaik-baik kalian adalah yang belajar Al-Qur&#39;an dan mengajarkannya.”
+        </p>
+        <footer data-design-text-token="label-md" class="font-label text-label-md text-light-primary-container mt-1">(HR. Bukhari)</footer>
+      </blockquote>
+    </main>
+
+    <footer class="bg-light-surface border-t border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm text-light-on-surface-variant">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm">© 2025 Pesantren Tahfizh Al-Qur&#39;an Misbahunnur. All rights reserved.</p>
+      <p data-design-text-token="mono-sm" class="font-mono text-mono-sm">SIAP-Padu v1.0.0</p>
+    </footer>
+  </div>
+
+
+
+</body></html>
