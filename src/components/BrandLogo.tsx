@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LOGO_URL } from '../data/initialData';
+import { LOGO_URL } from '../lib/constants';
 
 interface BrandLogoProps {
   className?: string;

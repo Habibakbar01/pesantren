@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { useSiap } from '../context/SiapContext';
-import { ScreenId } from '../types';
 import { BrandLogo } from './BrandLogo';
 
 export interface SidebarNavItem {
@@ -47,14 +48,13 @@ export const AppShell: React.FC<AppShellProps> = ({
   showDateAndNotif = false,
   children,
 }) => {
+  const navigate = useNavigate();
+  const { role, profile, signOut } = useAuth();
   const {
-    role,
     academicYear,
     setAcademicYear,
     sidebarOpen,
     setSidebarOpen,
-    navigate,
-    logout,
     notifications,
     markAllNotificationsRead,
   } = useSiap();
@@ -64,6 +64,15 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const displayName = profile?.fullName || profileName;
+  const todayFormatted = new Date().toLocaleDateString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const dayTimeFormatted = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+  });
 
   const handleToggleSidebar = () => {
     if (window.innerWidth < 1024) {
@@ -71,6 +80,11 @@ export const AppShell: React.FC<AppShellProps> = ({
     } else {
       setSidebarOpen(!sidebarOpen);
     }
+  };
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/login', { replace: true });
   };
 
   const sidebarContent = (
@@ -100,7 +114,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
             <div className="min-w-0">
               <p className="font-title text-title-md text-light-on-primary-container truncate">
-                {profileName}
+                {displayName}
               </p>
               <div className="flex items-center gap-1.5">
                 <span className="font-body text-body-sm opacity-90 truncate">{profileSubtitle}</span>
@@ -198,7 +212,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         {showBackToAdmin && role === 'administrator' && (
           <button
             type="button"
-            onClick={() => navigate('admin-dashboard')}
+            onClick={() => navigate('/admin')}
             className="mt-2.5 w-full flex items-center gap-2 text-body-sm text-light-on-primary-container opacity-90 hover:opacity-100"
           >
             <span className="material-symbols-outlined text-[16px]">arrow_back</span>
@@ -208,11 +222,11 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         <button
           type="button"
-          onClick={logout}
+          onClick={() => void handleLogout()}
           className="mt-2 w-full flex items-center gap-2 text-body-sm text-light-on-primary-container opacity-90 hover:opacity-100"
         >
           <span className="material-symbols-outlined text-[16px]">logout</span>
-          <span>Ganti Peran / Keluar</span>
+          <span>Keluar</span>
         </button>
       </div>
     </aside>
@@ -220,23 +234,16 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div className="bg-light-background text-light-on-background font-body min-h-screen flex">
-      {/* Desktop Sidebar */}
       {sidebarOpen && <div className="hidden lg:block">{sidebarContent}</div>}
 
-      {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-black/40"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+          <div className="fixed inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative z-10 max-h-screen overflow-y-auto">{sidebarContent}</div>
         </div>
       )}
 
-      {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Application Bar */}
         <header className="bg-light-surface border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
           <div className="flex items-center gap-gutter-md min-w-0">
             <button
@@ -266,13 +273,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <span className="material-symbols-outlined text-[18px]">calendar_today</span>
                   <div className="text-right">
                     <p className="font-label text-label-md text-light-on-surface tabular-nums">
-                      23 Mei 2025
+                      {todayFormatted}
                     </p>
-                    <p className="font-body text-body-sm tabular-nums">Jum'at, 09:45</p>
+                    <p className="font-body text-body-sm capitalize">{dayTimeFormatted}</p>
                   </div>
                 </div>
 
-                {/* Notification Bell */}
                 <div className="relative">
                   <button
                     type="button"
@@ -299,62 +305,67 @@ export const AppShell: React.FC<AppShellProps> = ({
                         </span>
                         <button
                           type="button"
-                          onClick={markAllNotificationsRead}
+                          onClick={() => void markAllNotificationsRead()}
                           className="font-label text-label-sm text-light-primary-container hover:underline"
                         >
                           Tandai dibaca
                         </button>
                       </div>
                       <ul className="divide-y divide-light-outline-variant max-h-80 overflow-y-auto">
-                        {notifications.map((n) => (
-                          <li key={n.id}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setNotifOpen(false);
-                                if (n.targetScreen) navigate(n.targetScreen as ScreenId);
-                              }}
-                              className={`w-full text-left px-4 py-3 hover:bg-light-surface-container-low transition-colors ${
-                                n.read ? 'opacity-70' : 'bg-light-primary-soft/20'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-title text-title-md text-light-on-surface text-[13px]">
-                                  {n.title}
-                                </span>
-                                <span className="font-body text-body-sm text-light-outline shrink-0">
-                                  {n.time}
-                                </span>
-                              </div>
-                              <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
-                                {n.detail}
-                              </p>
-                            </button>
+                        {notifications.length === 0 ? (
+                          <li className="px-4 py-6 text-center font-body text-body-sm text-light-on-surface-variant">
+                            Belum ada notifikasi baru.
                           </li>
-                        ))}
+                        ) : (
+                          notifications.map((n) => (
+                            <li key={n.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setNotifOpen(false);
+                                  if (n.targetPath) navigate(n.targetPath);
+                                }}
+                                className={`w-full text-left px-4 py-3 hover:bg-light-surface-container-low transition-colors ${
+                                  n.read ? 'opacity-70' : 'bg-light-primary-soft/20'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-title text-title-md text-light-on-surface text-[13px]">
+                                    {n.title}
+                                  </span>
+                                  <span className="font-body text-body-sm text-light-outline shrink-0">
+                                    {n.time}
+                                  </span>
+                                </div>
+                                <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+                                  {n.detail}
+                                </p>
+                              </button>
+                            </li>
+                          ))
+                        )}
                       </ul>
                     </div>
                   )}
                 </div>
 
-                {/* User Account Chip */}
                 <button
                   type="button"
-                  onClick={logout}
-                  title="Ganti Peran / Keluar"
+                  onClick={() => void handleLogout()}
+                  title="Keluar dari akun"
                   className="flex items-center gap-gutter-sm pl-gutter-md border-l border-light-outline-variant text-left hover:opacity-80"
                 >
                   <div className="w-9 h-9 rounded-full bg-light-primary-soft text-light-on-primary-soft flex items-center justify-center shrink-0">
                     <span className="material-symbols-outlined text-[20px]">{profileIcon}</span>
                   </div>
                   <div className="hidden sm:block">
-                    <p className="font-label text-label-md text-light-on-surface">{profileName}</p>
+                    <p className="font-label text-label-md text-light-on-surface">{displayName}</p>
                     <p className="font-body text-body-sm text-light-on-surface-variant">
                       {profileSubtitle}
                     </p>
                   </div>
                   <span className="material-symbols-outlined text-[18px] text-light-outline">
-                    expand_more
+                    logout
                   </span>
                 </button>
               </div>
@@ -362,15 +373,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        {/* Main Content */}
         <main className="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">{children}</main>
 
-        {/* Institutional Footer */}
         <footer className="bg-light-surface border-t border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm text-light-on-surface-variant">
           <p className="font-body text-body-sm">
             © 2025 Pesantren Tahfizh Al-Qur'an Misbahunnur. All rights reserved.
           </p>
-          <p className="font-mono text-mono-sm">SIAP-Padu v1.0.0</p>
+          <p className="font-mono text-mono-sm">SIAP-Padu v2.0.0 • Supabase + Vercel</p>
         </footer>
       </div>
     </div>

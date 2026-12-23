@@ -1,338 +1,266 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AppShell, SidebarNavItem } from '../components/AppShell';
+import { EmptyState, ErrorBanner, LoadingState } from '../components/ui/DataFeedback';
+import { useAuth } from '../context/AuthContext';
 import { useSiap } from '../context/SiapContext';
+import { extractErrorMessage, formatRupiah } from '../lib/constants';
+import {
+  konfirmasiPembayaranWali,
+  listMySantri,
+  listTransaksi,
+  uploadBuktiPembayaran,
+} from '../services/pesantrenService';
+import { SantriRecord, TransaksiSppRecord } from '../types';
+import { downloadKwitansiHtml } from '../utils/exportLocal';
 
 export const PembayaranWaliScreen: React.FC = () => {
-  const { navigate, transaksiList, updateTransaksiStatus, showToast } = useSiap();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const navigate = useNavigate();
+  const { user, profile } = useAuth();
+  const { showToast, settings } = useSiap();
 
-  const myTransaksi = transaksiList.filter((t) => t.santriNama === 'Ahmad Fauzan');
-  const activeInvoice =
-    myTransaksi.find((t) => t.noInvoice === 'INV-2025-0601') || myTransaksi[0];
-
-  const [tanggalTransfer, setTanggalTransfer] = useState(
-    activeInvoice?.tanggalTransfer || '2025-05-23'
-  );
-  const [fileName, setFileName] = useState<string>('');
+  const [santri, setSantri] = useState<SantriRecord | null>(null);
+  const [transaksi, setTransaksi] = useState<TransaksiSppRecord[]>([]);
+  const [selectedTrxId, setSelectedTrxId] = useState('');
+  const [tanggalTransfer, setTanggalTransfer] = useState(new Date().toISOString().slice(0, 10));
+  const [file, setFile] = useState<File | null>(null);
   const [catatan, setCatatan] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const vaNumber = '9001 2025 0100 1';
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await listMySantri();
+      const child = list.find((s) => s.waliProfileId === profile?.id) || list[0] || null;
+      setSantri(child);
+      if (child) {
+        const res = await listTransaksi({ santriId: child.id, limit: 30 });
+        setTransaksi(res.data);
+        const payable = res.data.find(
+          (t) => t.status === 'Belum Dibayar' || t.status === 'Tunggakan'
+        );
+        if (payable) setSelectedTrxId(payable.id);
+      }
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [profile?.id]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const navItems: SidebarNavItem[] = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: 'home',
-      active: false,
-      onClick: () => navigate('portal-wali', 'dashboard'),
-    },
-    {
-      id: 'progress-hafalan',
-      label: 'Progress Hafalan',
-      icon: 'menu_book',
-      active: false,
-      onClick: () => navigate('portal-wali', 'progress-hafalan'),
-    },
-    {
-      id: 'pembayaran-spp',
-      label: 'Pembayaran SPP',
-      icon: 'payments',
-      active: true,
-      onClick: () => navigate('pembayaran-wali'),
-    },
-    {
-      id: 'pengumuman',
-      label: 'Pengumuman',
-      icon: 'campaign',
-      active: false,
-      onClick: () => navigate('portal-wali', 'pengumuman'),
-    },
+    { id: 'dashboard', label: 'Dashboard', icon: 'home', onClick: () => navigate('/wali') },
+    { id: 'progress-hafalan', label: 'Progress Hafalan', icon: 'menu_book', onClick: () => navigate('/wali/progress-hafalan') },
+    { id: 'pembayaran-spp', label: 'Pembayaran SPP', icon: 'payments', active: true, onClick: () => navigate('/wali/pembayaran') },
+    { id: 'pengumuman', label: 'Pengumuman', icon: 'campaign', onClick: () => navigate('/wali/pengumuman') },
   ];
 
-  const handleCopyVa = async () => {
-    try {
-      await navigator.clipboard.writeText(vaNumber.replace(/\s+/g, ''));
-      showToast(`Nomor Virtual Account ${vaNumber} berhasil disalin.`);
-    } catch {
-      showToast(`Nomor Virtual Account: ${vaNumber}`, 'info');
-    }
-  };
+  const vaNumber = santri ? `${settings?.vaPrefix || '9001'} ${santri.nis}` : '-';
+  const activeInvoice = transaksi.find((t) => t.id === selectedTrxId) || null;
 
-  const handleSubmitConfirm = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeInvoice) return;
-    updateTransaksiStatus(activeInvoice.id, 'Verifikasi', {
-      tanggalTransfer,
-      catatan: catatan.trim() || (fileName ? `Bukti: ${fileName}` : 'Bukti transfer diunggah'),
-    });
-  };
-
-  const statusPill = () => {
-    if (!activeInvoice) return null;
-    if (activeInvoice.status === 'Lunas') {
-      return (
-        <span className="px-3 py-1.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
-          Tagihan Juni 2025 Lunas
-        </span>
-      );
-    }
-    if (activeInvoice.status === 'Verifikasi') {
-      return (
-        <span className="px-3 py-1.5 rounded-full bg-info-container text-on-info-container font-label text-label-sm">
-          Menunggu Verifikasi Bendahara
-        </span>
-      );
-    }
-    return (
-      <span className="px-3 py-1.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-        1 Tagihan Juni 2025 Menunggu
-      </span>
-    );
-  };
-
-  const invoiceBadgeClass = (status: string) => {
-    switch (status) {
-      case 'Lunas':
-        return 'bg-success-container text-on-success-container';
-      case 'Verifikasi':
-        return 'bg-info-container text-on-info-container';
-      case 'Tunggakan':
-        return 'bg-danger-container text-on-danger-container';
-      default:
-        return 'bg-warning-container text-on-warning-container';
+    if (!activeInvoice || !user) return;
+    setSubmitting(true);
+    try {
+      let buktiUrl: string | null = null;
+      if (file) {
+        buktiUrl = await uploadBuktiPembayaran(user.id, file);
+      }
+      await konfirmasiPembayaranWali({
+        transaksiId: activeInvoice.id,
+        tanggalTransfer,
+        buktiUrl,
+        catatan: catatan.trim() || (file ? `Bukti: ${file.name}` : 'Konfirmasi transfer wali'),
+      });
+      showToast('Konfirmasi pembayaran berhasil dikirim. Menunggu verifikasi bendahara.');
+      setFile(null);
+      setCatatan('');
+      await loadData();
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'warning');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
     <AppShell
-      profileName="H. Hendra Wijaya"
-      profileSubtitle="Wali dari Ahmad Fauzan"
-      profileIcon="family_restroom"
+      profileName={profile?.fullName || 'Wali Santri'}
+      profileSubtitle={santri ? `Wali dari ${santri.nama}` : 'Pembayaran SPP'}
+      profileIcon="payments"
       navItems={navItems}
       navLabel="Menu Wali Santri"
-      bottomBoxTitle="Virtual Account BSI"
+      bottomBoxTitle="Virtual Account"
       bottomBoxValue={vaNumber}
-      headerTitle="Pembayaran & Konfirmasi SPP"
-      headerSubtitle="Lihat tagihan aktif, salin nomor Virtual Account, atau unggah bukti transfer"
-      headerActions={statusPill()}
+      headerTitle="Pembayaran & Riwayat SPP"
+      headerSubtitle="Unggah bukti transfer pembayaran ke Supabase Storage dan pantau status verifikasi"
     >
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
-        {/* Active Invoice Detail (7 cols) */}
-        <article className="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-          <header className="flex items-center justify-between border-b border-light-outline-variant pb-gutter-sm gap-2">
-            <div>
-              <p className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
-                {activeInvoice?.noInvoice || 'INV-2025-0601'}
-              </p>
-              <h2 className="font-headline text-headline-sm text-light-on-surface">
-                {activeInvoice?.jenisTagihan || 'Tagihan SPP Bulan Juni 2025'}
-              </h2>
-            </div>
-            <span
-              className={`px-2.5 py-0.5 rounded-full font-label text-label-sm shrink-0 ${invoiceBadgeClass(
-                activeInvoice?.status || 'Belum Dibayar'
-              )}`}
-            >
-              {activeInvoice?.status || 'Belum Dibayar'}
-            </span>
-          </header>
+      {error && <ErrorBanner message={error} onRetry={() => void loadData()} />}
 
-          <dl className="divide-y divide-light-outline-variant">
-            <div className="py-2 flex justify-between gap-2">
-              <dt className="text-body-sm text-light-on-surface-variant">Nama Santri</dt>
-              <dd className="font-label text-label-md">Ahmad Fauzan (XI IPA 1)</dd>
-            </div>
-            <div className="py-2 flex justify-between gap-2">
-              <dt className="text-body-sm text-light-on-surface-variant">
-                SPP Pendidikan &amp; Asrama
-              </dt>
-              <dd className="font-label text-label-md tabular-nums">Rp 1.350.000</dd>
-            </div>
-            <div className="py-2 flex justify-between gap-2">
-              <dt className="text-body-sm text-light-on-surface-variant">
-                Biaya Tahfidz &amp; Kitab
-              </dt>
-              <dd className="font-label text-label-md tabular-nums">Rp 150.000</dd>
-            </div>
-            <div className="py-3 flex justify-between gap-2">
-              <dt className="font-headline text-headline-sm">Total Tagihan</dt>
-              <dd className="font-headline text-headline-md text-light-primary-container tabular-nums">
-                Rp {(activeInvoice?.nominal ?? 1500000).toLocaleString('id-ID')}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
-            <div>
-              <p className="font-label text-label-md text-light-on-surface">
-                Bank Syariah Indonesia (Virtual Account)
-              </p>
-              <p className="font-mono text-title-md text-light-primary-container tabular-nums">
-                {vaNumber}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleCopyVa}
-              className="px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm hover:bg-light-surface-container-low"
-            >
-              Salin Nomor
-            </button>
-          </div>
-        </article>
-
-        {/* Upload Payment Confirmation (5 cols) */}
-        <article className="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-          <header>
-            <h2 className="font-headline text-headline-sm text-light-on-surface">
-              Konfirmasi Pembayaran Manual
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Jika membayar via transfer antarbank, unggah bukti transfer di bawah ini
-            </p>
-          </header>
-
-          {activeInvoice?.status === 'Verifikasi' && (
-            <div className="p-3 rounded-md bg-info-container text-on-info-container font-body text-body-sm flex items-start gap-2">
-              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">info</span>
-              <div>
-                <p className="font-label text-label-md">Konfirmasi Telah Terkirim</p>
-                <p>
-                  Bukti transfer Anda sedang diverifikasi oleh Bendahara Pesantren (tanggal transfer:{' '}
-                  {activeInvoice.tanggalTransfer || tanggalTransfer}).
-                </p>
+      {loading ? (
+        <LoadingState />
+      ) : !santri ? (
+        <EmptyState title="Belum ada santri tertaut ke akun wali ini" />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-span-5 bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-3"
+          >
+            <h2 className="font-headline text-headline-sm">Konfirmasi Pembayaran</h2>
+            <div className="rounded bg-light-primary-soft/50 border border-light-primary-container/20 p-3 text-body-sm">
+              <p className="text-light-on-surface-variant">Virtual Account Pembayaran</p>
+              <div className="flex items-center justify-between gap-2 mt-1">
+                <strong className="font-mono text-headline-sm text-light-primary-container">
+                  {vaNumber}
+                </strong>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(vaNumber.replace(/\s+/g, ''));
+                    showToast('Nomor VA disalin.');
+                  }}
+                  className="px-2.5 py-1 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm"
+                >
+                  Salin
+                </button>
               </div>
             </div>
-          )}
 
-          {activeInvoice?.status === 'Lunas' && (
-            <div className="p-3 rounded-md bg-success-container text-on-success-container font-body text-body-sm flex items-start gap-2">
-              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5">
-                check_circle
-              </span>
-              <div>
-                <p className="font-label text-label-md">Pembayaran Lunas</p>
-                <p>Tagihan SPP bulan Juni 2025 telah disahkan oleh Bendahara.</p>
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmitConfirm} className="flex flex-col gap-gutter-sm">
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Tanggal Transfer</span>
+              <span className="font-label text-label-sm">Pilih Tagihan *</span>
+              <select
+                required
+                value={selectedTrxId}
+                onChange={(e) => setSelectedTrxId(e.target.value)}
+                className="rounded border border-light-outline-variant px-3 py-2 text-body-sm"
+              >
+                <option value="">-- Pilih tagihan --</option>
+                {transaksi
+                  .filter((t) => t.status !== 'Lunas')
+                  .map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.noInvoice} — {t.jenisTagihan} ({formatRupiah(t.nominal)})
+                    </option>
+                  ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Tanggal Transfer *</span>
               <input
                 type="date"
+                required
                 value={tanggalTransfer}
                 onChange={(e) => setTanggalTransfer(e.target.value)}
-                required
-                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md tabular-nums"
+                className="rounded border border-light-outline-variant px-3 py-2 text-body-sm"
               />
             </label>
 
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  setFileName(file.name);
-                  showToast(`File "${file.name}" dipilih.`, 'info');
-                }
-              }}
-            />
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-light-outline-variant rounded-md p-gutter-md bg-light-surface-container-low text-center hover:border-light-primary-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-[24px] text-light-primary-container">
-                upload_file
-              </span>
-              <p className="font-label text-label-sm text-light-on-surface mt-1">
-                {fileName ? `Terpilih: ${fileName}` : 'Pilih Foto / Struk Transfer'}
-              </p>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                Format JPG, PNG, atau PDF (Maks. 5 MB)
-              </p>
-            </button>
+            <label className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">Unggah Bukti Transfer (JPG/PNG/PDF, maks. 5MB)</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                className="rounded border border-light-outline-variant px-3 py-2 text-body-sm"
+              />
+            </label>
 
             <label className="flex flex-col gap-1">
-              <span className="font-label text-label-md">Catatan (Opsional)</span>
-              <input
-                type="text"
+              <span className="font-label text-label-sm">Catatan (Opsional)</span>
+              <textarea
+                rows={2}
                 value={catatan}
                 onChange={(e) => setCatatan(e.target.value)}
-                placeholder="Misal: Transfer via BSI Mobile a.n. Hendra Wijaya"
-                className="rounded border border-light-outline-variant bg-light-surface px-3 py-2 text-body-md"
+                placeholder="Nama pengirim / bank asal..."
+                className="rounded border border-light-outline-variant px-3 py-2 text-body-sm"
               />
             </label>
 
             <button
               type="submit"
-              disabled={activeInvoice?.status === 'Lunas'}
-              className="mt-2 w-full py-2.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg hover:bg-light-primary disabled:opacity-50"
+              disabled={submitting || !activeInvoice}
+              className="py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md disabled:opacity-50"
             >
-              Kirim Konfirmasi Pembayaran
+              {submitting ? 'Mengirim Bukti...' : 'Kirim Konfirmasi Pembayaran'}
             </button>
           </form>
-        </article>
-      </section>
 
-      {/* Payment History Table */}
-      <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
-        <header>
-          <h2 className="font-headline text-headline-sm text-light-on-surface">
-            Riwayat Tagihan &amp; Pembayaran SPP
-          </h2>
-        </header>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">
-                  No. Invoice
-                </th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">
-                  Periode / Keterangan
-                </th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant text-right">
-                  Nominal
-                </th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">
-                  Tanggal
-                </th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {myTransaksi.map((tr) => (
-                <tr key={tr.id}>
-                  <td className="py-3 px-3 font-mono text-mono-sm tabular-nums">{tr.noInvoice}</td>
-                  <td className="py-3 px-3 font-title text-title-md">{tr.jenisTagihan}</td>
-                  <td className="py-3 px-3 font-label text-label-md text-right tabular-nums">
-                    Rp {tr.nominal.toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-3 px-3 font-body text-body-sm tabular-nums">{tr.tanggal}</td>
-                  <td className="py-3 px-3">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${invoiceBadgeClass(
-                        tr.status
-                      )}`}
-                    >
-                      {tr.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <article className="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-3">
+            <h2 className="font-headline text-headline-sm">Riwayat Tagihan {santri.nama}</h2>
+            {transaksi.length === 0 ? (
+              <EmptyState title="Belum ada riwayat tagihan" />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-body-sm">
+                  <thead>
+                    <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+                      <th className="py-2 pr-3">Invoice</th>
+                      <th className="py-2 pr-3">Keterangan</th>
+                      <th className="py-2 pr-3">Nominal</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2 text-right">Kwitansi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant">
+                    {transaksi.map((tr) => (
+                      <tr key={tr.id}>
+                        <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{tr.noInvoice}</td>
+                        <td className="py-2.5 pr-3">
+                          <div>{tr.jenisTagihan}</div>
+                          <div className="text-[12px] text-light-on-surface-variant">{tr.tanggal}</div>
+                        </td>
+                        <td className="py-2.5 pr-3 tabular-nums whitespace-nowrap">{formatRupiah(tr.nominal)}</td>
+                        <td className="py-2.5 pr-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full font-label text-label-sm ${
+                              tr.status === 'Lunas'
+                                ? 'bg-success-container text-on-success-container'
+                                : tr.status === 'Verifikasi'
+                                  ? 'bg-info-container text-on-info-container'
+                                  : 'bg-warning-container text-on-warning-container'
+                            }`}
+                          >
+                            {tr.status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadKwitansiHtml({
+                                noInvoice: tr.noInvoice,
+                                santriNama: tr.santriNama,
+                                kelas: tr.kelas,
+                                jenisTagihan: tr.jenisTagihan,
+                                nominal: tr.nominal,
+                                tanggal: tr.tanggal,
+                                status: tr.status,
+                              })
+                            }
+                            className="px-2 py-1 rounded border border-light-outline-variant font-label text-label-sm"
+                          >
+                            Unduh
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </article>
         </div>
-      </article>
+      )}
     </AppShell>
   );
 };

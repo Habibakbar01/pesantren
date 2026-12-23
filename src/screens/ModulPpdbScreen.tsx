@@ -1,343 +1,287 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AppShell, SidebarNavItem } from '../components/AppShell';
+import {
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  PaginationBar,
+} from '../components/ui/DataFeedback';
 import { useSiap } from '../context/SiapContext';
-import { PpdbApplicantRecord } from '../types';
+import { extractErrorMessage } from '../lib/constants';
+import {
+  createPpdbAdmin,
+  listPpdb,
+  updatePpdbStatus,
+} from '../services/pesantrenService';
+import { PaginationMeta, PpdbApplicantRecord } from '../types';
 import { downloadCsvFile } from '../utils/exportLocal';
 
-export const ModulPpdbScreen: React.FC = () => {
-  const { subTab, setSubTab, navigate, ppdbList, addPpdbApplicant, updatePpdbStatus, showToast } =
-    useSiap();
-  const [search, setSearch] = useState('');
-  const [showAddModal, setShowAddModal] = useState(false);
+const DEFAULT_META: PaginationMeta = { page: 1, limit: 15, total: 0, totalPages: 1 };
 
+export const ModulPpdbScreen: React.FC = () => {
+  const navigate = useNavigate();
+  const { tab } = useParams<{ tab?: string }>();
+  const { showToast } = useSiap();
+
+  const activeTab =
+    tab === 'verifikasi' || tab === 'tes-online' || tab === 'seleksi' || tab === 'daftar-ulang'
+      ? tab
+      : 'dashboard';
+
+  const [rows, setRows] = useState<PpdbApplicantRecord[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta>(DEFAULT_META);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [showAddModal, setShowAddModal] = useState(false);
   const [nama, setNama] = useState('');
   const [jenjang, setJenjang] = useState('MA Tahfizh Reguler');
   const [namaWali, setNamaWali] = useState('');
   const [noWa, setNoWa] = useState('');
 
-  const activeTab =
-    subTab === 'registrasi' ||
-    subTab === 'verifikasi' ||
-    subTab === 'interview' ||
-    subTab === 'tes-online' ||
-    subTab === 'seleksi' ||
-    subTab === 'daftar-ulang'
-      ? subTab
-      : 'dashboard';
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const statusMap: Record<string, string> = {
+        verifikasi: 'Verifikasi',
+        'tes-online': 'Tes Online',
+        seleksi: 'Diterima',
+        'daftar-ulang': 'Daftar Ulang',
+      };
+      const res = await listPpdb({
+        page,
+        limit: 15,
+        search,
+        status: statusMap[activeTab] || 'Semua',
+      });
+      setRows(res.data);
+      setMeta(res.pagination);
+    } catch (err) {
+      setError(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [activeTab, page, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeTab]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
 
   const navItems: SidebarNavItem[] = [
-    { id: 'dashboard', label: 'Dashboard PPDB', icon: 'dashboard', active: activeTab === 'dashboard', onClick: () => setSubTab('dashboard') },
-    { id: 'registrasi', label: 'Registrasi Online', icon: 'app_registration', active: activeTab === 'registrasi', onClick: () => setSubTab('registrasi') },
-    { id: 'verifikasi', label: 'Verifikasi Berkas', icon: 'fact_check', active: activeTab === 'verifikasi', onClick: () => setSubTab('verifikasi') },
-    { id: 'interview', label: 'Jadwal Interview', icon: 'event', active: activeTab === 'interview', onClick: () => setSubTab('interview') },
-    { id: 'tes-online', label: 'Tes Online', icon: 'quiz', active: activeTab === 'tes-online', onClick: () => setSubTab('tes-online') },
-    { id: 'seleksi', label: 'Hasil Seleksi', icon: 'military_tech', active: activeTab === 'seleksi', onClick: () => setSubTab('seleksi') },
-    { id: 'daftar-ulang', label: 'Daftar Ulang', icon: 'how_to_reg', active: activeTab === 'daftar-ulang', onClick: () => setSubTab('daftar-ulang') },
+    { id: 'dashboard', label: 'Semua Pendaftar', icon: 'dashboard', active: activeTab === 'dashboard', onClick: () => navigate('/ppdb') },
+    { id: 'verifikasi', label: 'Verifikasi Berkas', icon: 'fact_check', active: activeTab === 'verifikasi', onClick: () => navigate('/ppdb/verifikasi') },
+    { id: 'tes-online', label: 'Tes Online', icon: 'quiz', active: activeTab === 'tes-online', onClick: () => navigate('/ppdb/tes-online') },
+    { id: 'seleksi', label: 'Diterima', icon: 'military_tech', active: activeTab === 'seleksi', onClick: () => navigate('/ppdb/seleksi') },
+    { id: 'daftar-ulang', label: 'Daftar Ulang', icon: 'how_to_reg', active: activeTab === 'daftar-ulang', onClick: () => navigate('/ppdb/daftar-ulang') },
   ];
 
-  const handleAddApplicant = (e: React.FormEvent) => {
+  const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!nama.trim()) return;
-    addPpdbApplicant({
-      nama: nama.trim(),
-      jenjang,
-      namaWali: namaWali.trim() || 'Wali Calon Santri',
-      noWa: noWa.trim() || '0812-0000-0000',
-      berkas: 'Lengkap (4/4)',
-      jadwalInterview: '26 Mei 2025, 09:00',
-      status: 'Verifikasi',
-    });
-    setNama('');
-    setNamaWali('');
-    setNoWa('');
-    setShowAddModal(false);
-  };
-
-  const statusBadge = (status: PpdbApplicantRecord['status']) => {
-    switch (status) {
-      case 'Diterima':
-      case 'Daftar Ulang':
-        return 'bg-success-container text-on-success-container';
-      case 'Tes Online':
-        return 'bg-info-container text-on-info-container';
-      default:
-        return 'bg-warning-container text-on-warning-container';
+    try {
+      await createPpdbAdmin({
+        nama: nama.trim(),
+        jenjang,
+        namaWali: namaWali.trim() || 'Wali Calon Santri',
+        noWa: noWa.trim() || '0812-0000-0000',
+      });
+      showToast('Pendaftar baru berhasil ditambahkan.');
+      setNama('');
+      setNamaWali('');
+      setNoWa('');
+      setShowAddModal(false);
+      await loadData();
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'warning');
     }
   };
 
-  const nextStatusFor = (status: PpdbApplicantRecord['status']): PpdbApplicantRecord['status'] => {
+  const nextStatus = (status: PpdbApplicantRecord['status']): PpdbApplicantRecord['status'] => {
     if (status === 'Verifikasi') return 'Tes Online';
     if (status === 'Tes Online') return 'Diterima';
     return 'Daftar Ulang';
   };
 
-  const filteredApplicants = ppdbList.filter((p) => {
-    const matchesQuery =
-      p.nama.toLowerCase().includes(search.toLowerCase()) ||
-      p.noPendaftaran.toLowerCase().includes(search.toLowerCase());
-    if (!matchesQuery) return false;
-    if (activeTab === 'verifikasi') return p.status === 'Verifikasi';
-    if (activeTab === 'tes-online') return p.status === 'Tes Online';
-    if (activeTab === 'seleksi') return p.status === 'Diterima';
-    if (activeTab === 'daftar-ulang') return p.status === 'Daftar Ulang';
-    return true;
-  });
+  const statusBadge = (status: PpdbApplicantRecord['status']) => {
+    if (status === 'Diterima' || status === 'Daftar Ulang') {
+      return 'bg-success-container text-on-success-container';
+    }
+    if (status === 'Tes Online') return 'bg-info-container text-on-info-container';
+    if (status === 'Ditolak') return 'bg-danger-container text-on-danger-container';
+    return 'bg-warning-container text-on-warning-container';
+  };
 
   return (
     <AppShell
-      profileName="Administrator"
-      profileSubtitle="Panitia PPDB 2025/2026"
-      profileIcon="person"
+      profileName="Panitia PPDB"
+      profileSubtitle="Penerimaan Santri Baru"
+      profileIcon="how_to_reg"
       navItems={navItems}
       navLabel="Menu PPDB"
-      bottomBoxTitle="Gelombang Aktif"
-      bottomBoxValue="Gelombang II • 2025"
+      bottomBoxTitle="Total Pendaftar"
+      bottomBoxValue={`${meta.total} Calon Santri`}
       showBackToAdmin
       headerTitle="Modul PPDB Online"
-      headerSubtitle="Penerimaan Peserta Didik Baru Pesantren Tahfizh Al-Qur'an Misbahunnur"
+      headerSubtitle="Kelola pendaftaran masuk, verifikasi berkas, tes seleksi, dan daftar ulang"
       headerActions={
-        <div className="flex items-center gap-gutter-sm flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              downloadCsvFile(
-                'Data_Pendaftar_PPDB_2025',
-                ['No. Pendaftaran', 'Nama Calon Santri', 'Jenjang', 'Nama Wali', 'No. WhatsApp', 'Berkas', 'Jadwal Interview', 'Status'],
-                filteredApplicants.map((p) => [
-                  p.noPendaftaran,
-                  p.nama,
-                  p.jenjang,
-                  p.namaWali,
-                  p.noWa,
-                  p.berkas,
-                  p.jadwalInterview,
-                  p.status,
-                ])
-              );
-              showToast('Data pendaftar PPDB (.csv) berhasil diekspor ke file lokal.');
-            }}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap shrink-0"
+            onClick={() => navigate('/ppdb-online')}
+            className="px-3 py-2 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low"
           >
-            <span className="material-symbols-outlined text-[18px]">download</span>
-            <span>Ekspor CSV</span>
+            Buka Form Publik
           </button>
           <button
             type="button"
-            onClick={() => navigate('ppdb-online')}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low whitespace-nowrap shrink-0"
+            onClick={() =>
+              downloadCsvFile(
+                'Rekap_PPDB_Misbahunnur',
+                ['No Pendaftaran', 'Nama', 'Jenjang', 'Wali', 'WA', 'Berkas', 'Interview', 'Status'],
+                rows.map((p) => [p.noPendaftaran, p.nama, p.jenjang, p.namaWali, p.noWa, p.berkas, p.jadwalInterview, p.status])
+              )
+            }
+            className="px-3 py-2 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low"
           >
-            <span className="material-symbols-outlined text-[18px]">open_in_new</span>
-            <span>Landing PPDB</span>
+            Ekspor CSV
           </button>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary whitespace-nowrap shrink-0"
+            className="px-4 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary"
           >
-            <span className="material-symbols-outlined text-[18px]">person_add</span>
-            <span>Tambah Pendaftar</span>
+            + Tambah Manual
           </button>
         </div>
       }
     >
-      {/* 4 Pipeline KPI Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
-        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Total Pendaftar
-          </span>
-          <p className="font-headline text-headline-lg text-light-on-surface tabular-nums">
-            {180 + ppdbList.length}
-          </p>
-          <p className="font-label text-label-sm text-success tabular-nums">
-            Kuota 120 Santri Baru
-          </p>
-        </article>
-        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Menunggu Verifikasi
-          </span>
-          <p className="font-headline text-headline-lg text-warning tabular-nums">
-            {28 + ppdbList.filter((p) => p.status === 'Verifikasi').length}
-          </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            Berkas belum lengkap: 8
-          </p>
-        </article>
-        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Lolos Seleksi &amp; Tes
-          </span>
-          <p className="font-headline text-headline-lg text-light-primary-container tabular-nums">
-            {95 + ppdbList.filter((p) => p.status === 'Diterima').length}
-          </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            Interview terjadwal: 18
-          </p>
-        </article>
-        <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm h-full">
-          <span className="font-label text-label-md text-light-on-surface-variant">
-            Sudah Daftar Ulang
-          </span>
-          <p className="font-headline text-headline-lg text-success tabular-nums">
-            {73 + ppdbList.filter((p) => p.status === 'Daftar Ulang').length}
-          </p>
-          <p className="font-body text-body-sm text-light-on-surface-variant">
-            61.6% dari kuota terisi
-          </p>
-        </article>
-      </section>
+      {error && <ErrorBanner message={error} onRetry={() => void loadData()} />}
 
-      {/* Verification & Selection Table */}
-      <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
-        <header className="flex flex-wrap items-center justify-between gap-gutter-md">
-          <div>
-            <h2 className="font-headline text-headline-sm text-light-on-surface">
-              Daftar Calon Santri &amp; Status Seleksi
-            </h2>
-            <p className="font-body text-body-sm text-light-on-surface-variant">
-              Pantau kelengkapan berkas, jadwal tes baca Al-Qur'an, dan status kelulusan
-            </p>
-          </div>
-          <div className="flex items-center gap-gutter-sm">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama atau no. pendaftaran..."
-              className="px-3 py-2 rounded border border-light-outline-variant bg-light-surface text-body-sm text-light-on-surface placeholder:text-light-outline"
-            />
-          </div>
-        </header>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-light-outline-variant bg-light-surface-container-low">
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">No. Pendaftaran</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">Nama Calon Santri</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">Jenjang / Program</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">Berkas</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">Jadwal Interview</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant">Status</th>
-                <th className="py-2.5 px-3 font-label text-label-md text-light-on-surface-variant text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-light-outline-variant">
-              {filteredApplicants.map((p) => (
-                <tr key={p.id}>
-                  <td className="py-3 px-3 font-mono text-mono-sm text-light-on-surface tabular-nums">
-                    {p.noPendaftaran}
-                  </td>
-                  <td className="py-3 px-3 font-title text-title-md text-light-on-surface">
-                    {p.nama}
-                  </td>
-                  <td className="py-3 px-3 font-body text-body-sm text-light-on-surface-variant">
-                    {p.jenjang}
-                  </td>
-                  <td
-                    className={`py-3 px-3 font-label text-label-sm ${
-                      p.berkas.includes('Lengkap') ? 'text-success' : 'text-warning'
-                    }`}
-                  >
-                    {p.berkas}
-                  </td>
-                  <td className="py-3 px-3 font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                    {p.jadwalInterview}
-                  </td>
-                  <td className="py-3 px-3">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${statusBadge(
-                        p.status
-                      )}`}
-                    >
-                      {p.status}
-                    </span>
-                  </td>
-                  <td className="py-3 px-3 text-right">
-                    {p.status !== 'Daftar Ulang' && (
-                      <button
-                        type="button"
-                        onClick={() => updatePpdbStatus(p.id, nextStatusFor(p.status))}
-                        className="px-2.5 py-1 rounded border border-light-outline-variant font-label text-label-sm hover:bg-light-surface-container-low"
-                      >
-                        Lanjut: {nextStatusFor(p.status)}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <article className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-headline text-headline-sm">Daftar Calon Santri ({meta.total})</h2>
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+            placeholder="Cari nama / no pendaftaran..."
+            className="px-3 py-1.5 rounded border border-light-outline-variant text-body-sm"
+          />
         </div>
+
+        {loading ? (
+          <LoadingState />
+        ) : rows.length === 0 ? (
+          <EmptyState title="Belum ada pendaftar pada tahap ini" />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-body-sm">
+                <thead>
+                  <tr className="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+                    <th className="py-2 pr-4">No. Pendaftaran</th>
+                    <th className="py-2 pr-4">Calon Santri</th>
+                    <th className="py-2 pr-4">Jenjang</th>
+                    <th className="py-2 pr-4">Wali / WA</th>
+                    <th className="py-2 pr-4">Berkas</th>
+                    <th className="py-2 pr-4">Status</th>
+                    <th className="py-2 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-light-outline-variant">
+                  {rows.map((p) => (
+                    <tr key={p.id}>
+                      <td className="py-2.5 pr-4 font-mono whitespace-nowrap">{p.noPendaftaran}</td>
+                      <td className="py-2.5 pr-4 font-title">{p.nama}</td>
+                      <td className="py-2.5 pr-4">{p.jenjang}</td>
+                      <td className="py-2.5 pr-4">
+                        <div>{p.namaWali}</div>
+                        <div className="text-[12px] text-light-on-surface-variant">{p.noWa}</div>
+                      </td>
+                      <td className="py-2.5 pr-4">{p.berkas}</td>
+                      <td className="py-2.5 pr-4">
+                        <span className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${statusBadge(p.status)}`}>
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-2.5 text-right whitespace-nowrap">
+                        {p.status !== 'Daftar Ulang' && p.status !== 'Ditolak' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const next = nextStatus(p.status);
+                                await updatePpdbStatus(p.id, next);
+                                showToast(`${p.nama} dipindahkan ke "${next}".`, 'info');
+                                await loadData();
+                              } catch (err) {
+                                showToast(extractErrorMessage(err), 'warning');
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded bg-light-primary-container text-white font-label text-label-sm"
+                          >
+                            Lanjut → {nextStatus(p.status)}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <PaginationBar pagination={meta} onPageChange={setPage} />
+          </>
+        )}
       </article>
 
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="bg-light-surface border border-light-outline-variant rounded-md max-w-md w-full p-gutter-lg shadow-xl">
             <div className="flex items-center justify-between pb-3 border-b border-light-outline-variant">
-              <h3 className="font-headline text-headline-sm text-light-on-surface">
-                Tambah Pendaftar PPDB
-              </h3>
+              <h3 className="font-headline text-headline-sm">Tambah Pendaftar PPDB</h3>
               <button type="button" onClick={() => setShowAddModal(false)}>
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <form onSubmit={handleAddApplicant} className="mt-4 flex flex-col gap-3">
+            <form onSubmit={handleAdd} className="mt-4 flex flex-col gap-3">
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Nama Calon Santri</span>
-                <input
-                  type="text"
-                  value={nama}
-                  onChange={(e) => setNama(e.target.value)}
-                  required
-                  className="rounded border border-light-outline-variant px-3 py-2 text-body-md"
-                />
+                <span className="font-label text-label-sm">Nama Lengkap *</span>
+                <input required value={nama} onChange={(e) => setNama(e.target.value)} className="rounded border border-light-outline-variant px-3 py-2 text-body-sm" />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Jenjang / Program</span>
-                <select
-                  value={jenjang}
-                  onChange={(e) => setJenjang(e.target.value)}
-                  className="rounded border border-light-outline-variant px-3 py-2 text-body-md"
-                >
-                  <option>MA Tahfizh Reguler</option>
-                  <option>MA IPA Tahfizh</option>
-                  <option>MTs Tahfizh Putra</option>
-                  <option>MTs Tahfizh Putri</option>
+                <span className="font-label text-label-sm">Jenjang</span>
+                <select value={jenjang} onChange={(e) => setJenjang(e.target.value)} className="rounded border border-light-outline-variant px-3 py-2 text-body-sm">
+                  <option value="MA Tahfizh Reguler">MA Tahfizh Reguler</option>
+                  <option value="MA IPA Tahfizh">MA IPA Tahfizh</option>
+                  <option value="MTs Tahfizh Reguler">MTs Tahfizh Reguler</option>
+                  <option value="MTs Tahfizh Putri">MTs Tahfizh Putri</option>
                 </select>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">Nama Wali</span>
-                <input
-                  type="text"
-                  value={namaWali}
-                  onChange={(e) => setNamaWali(e.target.value)}
-                  className="rounded border border-light-outline-variant px-3 py-2 text-body-md"
-                />
+                <span className="font-label text-label-sm">Nama Wali *</span>
+                <input required value={namaWali} onChange={(e) => setNamaWali(e.target.value)} className="rounded border border-light-outline-variant px-3 py-2 text-body-sm" />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-label text-label-md">No. WhatsApp</span>
-                <input
-                  type="tel"
-                  value={noWa}
-                  onChange={(e) => setNoWa(e.target.value)}
-                  className="rounded border border-light-outline-variant px-3 py-2 text-body-md"
-                />
+                <span className="font-label text-label-sm">No. WhatsApp *</span>
+                <input required value={noWa} onChange={(e) => setNoWa(e.target.value)} className="rounded border border-light-outline-variant px-3 py-2 text-body-sm" />
               </label>
-              <div className="flex justify-end gap-2 mt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded border border-light-outline-variant font-label text-label-md"
-                >
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded border border-light-outline-variant font-label text-label-md">
                   Batal
                 </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md"
-                >
-                  Simpan Pendaftar
+                <button type="submit" className="px-4 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                  Simpan
                 </button>
               </div>
             </form>

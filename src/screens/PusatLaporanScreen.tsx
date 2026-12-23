@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
 import { AppShell, SidebarNavItem } from '../components/AppShell';
 import { useSiap } from '../context/SiapContext';
-import { downloadCsvFile } from '../utils/exportLocal';
+import { extractErrorMessage } from '../lib/constants';
+import {
+  listNilaiRapor,
+  listPegawai,
+  listPelanggaran,
+  listPpdb,
+  listSantri,
+  listSetoran,
+  listTransaksi,
+} from '../services/pesantrenService';
+import { downloadCsvFile, downloadJsonFile } from '../utils/exportLocal';
 
 interface ReportCardDef {
   id: string;
-  kategori: 'Akademik' | 'Tahfidz' | 'Presensi' | 'Keuangan' | 'PPDB' | 'Kesantrian & SDM';
+  kategori: 'Akademik' | 'Tahfidz' | 'Keuangan' | 'PPDB' | 'Kesantrian' | 'SDM';
   group: 'akademik-tahfidz' | 'keuangan-ppdb' | 'kesantrian-sdm';
   badgeCls: string;
   title: string;
@@ -19,7 +29,7 @@ const REPORT_CARDS: ReportCardDef[] = [
     group: 'akademik-tahfidz',
     badgeCls: 'bg-light-primary-soft text-light-on-primary-soft',
     title: 'Laporan Akademik & Rapor',
-    desc: 'Rekap nilai harian, UTS, UAS, dan peringkat kelas seluruh santri.',
+    desc: 'Rekap nilai UTS, UAS, akhir, dan predikat seluruh santri.',
   },
   {
     id: 'rep-tahfidz',
@@ -27,15 +37,7 @@ const REPORT_CARDS: ReportCardDef[] = [
     group: 'akademik-tahfidz',
     badgeCls: 'bg-success-container text-on-success-container',
     title: 'Laporan Capaian Tahfidz',
-    desc: 'Rekap setoran hafalan, murajaah, dan pencapaian target per halaqah.',
-  },
-  {
-    id: 'rep-presensi',
-    kategori: 'Presensi',
-    group: 'akademik-tahfidz',
-    badgeCls: 'bg-info-container text-on-info-container',
-    title: 'Laporan Presensi Santri',
-    desc: 'Statistik kehadiran kelas dan halaqah beserta rekap izin dan sakit.',
+    desc: 'Rekap setoran hafalan, murajaah, dan pencapaian target per santri.',
   },
   {
     id: 'rep-keuangan',
@@ -43,7 +45,7 @@ const REPORT_CARDS: ReportCardDef[] = [
     group: 'keuangan-ppdb',
     badgeCls: 'bg-warning-container text-on-warning-container',
     title: 'Laporan Pembayaran SPP',
-    desc: 'Rekap pemasukan SPP, infaq, tunggakan, dan bukti transaksi terverifikasi.',
+    desc: 'Rekap pemasukan SPP, infaq, tunggakan, dan verifikasi transfer.',
   },
   {
     id: 'rep-ppdb',
@@ -51,209 +53,169 @@ const REPORT_CARDS: ReportCardDef[] = [
     group: 'keuangan-ppdb',
     badgeCls: 'bg-violet-container text-on-violet-container',
     title: 'Laporan Penerimaan PPDB',
-    desc: 'Jumlah pendaftar, kelulusan seleksi, dan rekap daftar ulang santri baru.',
+    desc: 'Daftar pendaftar, status seleksi, berkas, dan jadwal interview.',
   },
   {
     id: 'rep-kesantrian',
-    kategori: 'Kesantrian & SDM',
+    kategori: 'Kesantrian',
     group: 'kesantrian-sdm',
     badgeCls: 'bg-danger-container text-on-danger-container',
-    title: 'Laporan Pelanggaran & SDM',
-    desc: 'Catatan pembinaan kedisiplinan santri serta rekap kehadiran guru/pegawai.',
+    title: 'Laporan Kedisiplinan Santri',
+    desc: 'Catatan pelanggaran, poin, dan progres pembinaan santri.',
+  },
+  {
+    id: 'rep-sdm',
+    kategori: 'SDM',
+    group: 'kesantrian-sdm',
+    badgeCls: 'bg-info-container text-on-info-container',
+    title: 'Laporan SDM & Pegawai',
+    desc: 'Direktori ustadz, guru, musyrif, unit kerja, dan kehadiran.',
   },
 ];
 
 export const PusatLaporanScreen: React.FC = () => {
-  const { showToast, santriList, setoranList, transaksiList, ppdbList, pegawaiList, exportBackupJson } =
-    useSiap();
+  const { showToast } = useSiap();
   const [catFilter, setCatFilter] = useState<'all' | ReportCardDef['group']>('all');
-  const [periode, setPeriode] = useState('Mei 2025 (Semester Genap)');
+  const [exportingId, setExportingId] = useState<string | null>(null);
 
   const navItems: SidebarNavItem[] = [
-    {
-      id: 'all',
-      label: 'Semua Kategori Laporan',
-      icon: 'folder_open',
-      active: catFilter === 'all',
-      onClick: () => setCatFilter('all'),
-    },
-    {
-      id: 'akademik-tahfidz',
-      label: 'Akademik & Tahfidz',
-      icon: 'menu_book',
-      active: catFilter === 'akademik-tahfidz',
-      onClick: () => setCatFilter('akademik-tahfidz'),
-    },
-    {
-      id: 'keuangan-ppdb',
-      label: 'Pembayaran & PPDB',
-      icon: 'payments',
-      active: catFilter === 'keuangan-ppdb',
-      onClick: () => setCatFilter('keuangan-ppdb'),
-    },
-    {
-      id: 'kesantrian-sdm',
-      label: 'Pelanggaran & SDM',
-      icon: 'badge',
-      active: catFilter === 'kesantrian-sdm',
-      onClick: () => setCatFilter('kesantrian-sdm'),
-    },
+    { id: 'all', label: 'Semua Kategori Laporan', icon: 'folder_open', active: catFilter === 'all', onClick: () => setCatFilter('all') },
+    { id: 'akademik-tahfidz', label: 'Akademik & Tahfidz', icon: 'menu_book', active: catFilter === 'akademik-tahfidz', onClick: () => setCatFilter('akademik-tahfidz') },
+    { id: 'keuangan-ppdb', label: 'Pembayaran & PPDB', icon: 'payments', active: catFilter === 'keuangan-ppdb', onClick: () => setCatFilter('keuangan-ppdb') },
+    { id: 'kesantrian-sdm', label: 'Kesantrian & SDM', icon: 'badge', active: catFilter === 'kesantrian-sdm', onClick: () => setCatFilter('kesantrian-sdm') },
   ];
 
-  const handleDownloadCsv = (rep: ReportCardDef) => {
-    const filePrefix = `${rep.title.replace(/\s+/g, '_')}_${periode.slice(0, 8).replace(/\s+/g, '_')}`;
-    if (rep.id === 'rep-tahfidz') {
-      downloadCsvFile(
-        filePrefix,
-        ['Santri', 'Kelas', 'Juz/Surah', 'Jenis', 'Halaman', 'Predikat', 'Nilai', 'Ustadz', 'Tanggal'],
-        setoranList.map((s) => [
-          s.santriNama,
-          s.kelas,
-          s.juzSurah,
-          s.jenis,
-          s.halaman,
-          s.predikat,
-          s.nilai,
-          s.ustadz,
-          s.tanggal,
-        ])
-      );
-    } else if (rep.id === 'rep-keuangan') {
-      downloadCsvFile(
-        filePrefix,
-        ['No. Invoice', 'Nama Santri', 'Kelas', 'Jenis Tagihan', 'Nominal (Rp)', 'Tanggal', 'Status'],
-        transaksiList.map((t) => [
-          t.noInvoice,
-          t.santriNama,
-          t.kelas,
-          t.jenisTagihan,
-          t.nominal,
-          t.tanggal,
-          t.status,
-        ])
-      );
-    } else if (rep.id === 'rep-ppdb') {
-      downloadCsvFile(
-        filePrefix,
-        ['No. Pendaftaran', 'Nama Calon Santri', 'Jenjang', 'Nama Wali', 'No. WhatsApp', 'Berkas', 'Jadwal Interview', 'Status'],
-        ppdbList.map((p) => [
-          p.noPendaftaran,
-          p.nama,
-          p.jenjang,
-          p.namaWali,
-          p.noWa,
-          p.berkas,
-          p.jadwalInterview,
-          p.status,
-        ])
-      );
-    } else if (rep.id === 'rep-kesantrian') {
-      downloadCsvFile(
-        filePrefix,
-        ['NIP', 'Nama', 'Jabatan', 'Unit Kerja', 'Kehadiran', 'Status'],
-        pegawaiList.map((p) => [p.nip, p.nama, p.jabatan, p.unit, p.kehadiran, p.status])
-      );
-    } else {
-      downloadCsvFile(
-        filePrefix,
-        ['NIS', 'Nama Santri', 'Kelas', 'Program', 'Kamar', 'Wali', 'Hafalan (Hlm)', 'Juz', 'Nilai Tahfidz', 'Kehadiran (%)', 'Status SPP'],
-        santriList.map((s) => [
-          s.nis,
-          s.nama,
-          s.kelas,
-          s.program,
-          s.kamar,
-          s.wali,
-          s.hafalanHalaman,
-          s.juzSelesai,
-          s.nilaiTahfidz,
-          `${s.kehadiranPersen}%`,
-          s.statusSpp,
-        ])
-      );
+  const handleExport = async (id: string) => {
+    setExportingId(id);
+    try {
+      if (id === 'rep-akademik') {
+        const rows = await listNilaiRapor();
+        downloadCsvFile(
+          'Laporan_Nilai_Rapor',
+          ['Santri', 'Kelas', 'Mapel', 'UTS', 'UAS', 'Akhir', 'Predikat'],
+          rows.map((r) => [r.santriNama, r.kelas, r.mapel, r.uts, r.uas, r.akhir, r.predikat])
+        );
+      } else if (id === 'rep-tahfidz') {
+        const res = await listSetoran({ limit: 500 });
+        downloadCsvFile(
+          'Laporan_Setoran_Tahfidz',
+          ['Santri', 'Kelas', 'Juz/Surah', 'Jenis', 'Halaman', 'Predikat', 'Nilai', 'Ustadz', 'Tanggal'],
+          res.data.map((r) => [r.santriNama, r.kelas, r.juzSurah, r.jenis, r.halaman, r.predikat, r.nilai, r.ustadz, r.tanggal])
+        );
+      } else if (id === 'rep-keuangan') {
+        const res = await listTransaksi({ limit: 500 });
+        downloadCsvFile(
+          'Laporan_Keuangan_SPP',
+          ['Invoice', 'Santri', 'Kelas', 'Jenis Tagihan', 'Nominal', 'Tanggal', 'Status'],
+          res.data.map((r) => [r.noInvoice, r.santriNama, r.kelas, r.jenisTagihan, r.nominal, r.tanggal, r.status])
+        );
+      } else if (id === 'rep-ppdb') {
+        const res = await listPpdb({ limit: 500 });
+        downloadCsvFile(
+          'Laporan_PPDB',
+          ['No Pendaftaran', 'Nama', 'Jenjang', 'Wali', 'WA', 'Berkas', 'Interview', 'Status'],
+          res.data.map((r) => [r.noPendaftaran, r.nama, r.jenjang, r.namaWali, r.noWa, r.berkas, r.jadwalInterview, r.status])
+        );
+      } else if (id === 'rep-kesantrian') {
+        const rows = await listPelanggaran();
+        downloadCsvFile(
+          'Laporan_Kedisiplinan',
+          ['Santri', 'Kelas', 'Kategori', 'Deskripsi', 'Poin', 'Pembinaan', 'Tanggal', 'Status'],
+          rows.map((r) => [r.santriNama, r.kelas, r.kategori, r.deskripsi, r.poin, r.pembinaan, r.tanggal, r.status])
+        );
+      } else if (id === 'rep-sdm') {
+        const res = await listPegawai({ limit: 500 });
+        downloadCsvFile(
+          'Laporan_SDM',
+          ['NIP', 'Nama', 'Jabatan', 'Unit', 'Kehadiran', 'Status'],
+          res.data.map((r) => [r.nip, r.nama, r.jabatan, r.unit, r.kehadiran, r.status])
+        );
+      }
+      showToast('Laporan CSV berhasil diekspor dari database.');
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'warning');
+    } finally {
+      setExportingId(null);
     }
-    showToast(`${rep.title} (.csv) berhasil diekspor ke file lokal.`);
   };
 
-  const handleDownloadPdf = (rep: ReportCardDef) => {
-    showToast(`Menyiapkan dokumen PDF ${rep.title} (${periode})...`, 'info');
-    window.print();
+  const handleExportAllJson = async () => {
+    setExportingId('all-json');
+    try {
+      const [santri, setoran, transaksi, ppdb, pegawai] = await Promise.all([
+        listSantri({ limit: 500 }),
+        listSetoran({ limit: 500 }),
+        listTransaksi({ limit: 500 }),
+        listPpdb({ limit: 500 }),
+        listPegawai({ limit: 500 }),
+      ]);
+      downloadJsonFile(`SIAP-Padu_Snapshot_${new Date().toISOString().slice(0, 10)}.json`, {
+        exportedAt: new Date().toISOString(),
+        santri: santri.data,
+        setoran: setoran.data,
+        transaksi: transaksi.data,
+        ppdb: ppdb.data,
+        pegawai: pegawai.data,
+      });
+      showToast('Snapshot backup JSON berhasil diunduh.');
+    } catch (err) {
+      showToast(extractErrorMessage(err), 'warning');
+    } finally {
+      setExportingId(null);
+    }
   };
 
-  const visibleCards = REPORT_CARDS.filter((c) =>
-    catFilter === 'all' ? true : c.group === catFilter
-  );
+  const visibleCards =
+    catFilter === 'all' ? REPORT_CARDS : REPORT_CARDS.filter((c) => c.group === catFilter);
 
   return (
     <AppShell
-      profileName="Pusat Laporan"
-      profileSubtitle="Rekapitulasi & Ekspor"
-      profileIcon="summarize"
+      profileName="Administrator"
+      profileSubtitle="Pusat Ekspor & Laporan"
+      profileIcon="assessment"
       navItems={navItems}
       navLabel="Menu Laporan"
-      bottomBoxTitle="Periode Laporan"
-      bottomBoxValue="Mei 2025 / Genap"
+      bottomBoxTitle="Sumber Data"
+      bottomBoxValue="PostgreSQL Live"
       showBackToAdmin
-      headerTitle="Pusat Laporan Terpadu"
-      headerSubtitle="Unduh laporan resmi format PDF dan Excel untuk seluruh modul pesantren"
+      headerTitle="Pusat Laporan & Ekspor"
+      headerSubtitle="Unduh laporan resmi langsung dari database Supabase dalam format CSV atau JSON"
       headerActions={
-        <div className="flex items-center gap-gutter-sm flex-wrap">
-          <select
-            value={periode}
-            onChange={(e) => setPeriode(e.target.value)}
-            aria-label="Pilih Periode Laporan"
-            className="rounded bg-light-surface border border-light-outline-variant px-3 py-2 text-body-md"
-          >
-            <option>Mei 2025 (Semester Genap)</option>
-            <option>April 2025</option>
-            <option>Rekap Tahunan 2024/2025</option>
-          </select>
-          <button
-            type="button"
-            onClick={exportBackupJson}
-            className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary whitespace-nowrap shrink-0"
-          >
-            <span className="material-symbols-outlined text-[18px]">download</span>
-            <span>Backup Lokal (.JSON)</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={exportingId !== null}
+          onClick={() => void handleExportAllJson()}
+          className="inline-flex items-center gap-1.5 px-gutter-md py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary disabled:opacity-50 whitespace-nowrap shrink-0"
+        >
+          <span className="material-symbols-outlined text-[18px]">download</span>
+          <span>{exportingId === 'all-json' ? 'Menyiapkan...' : 'Ekspor Snapshot JSON'}</span>
+        </button>
       }
     >
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md items-stretch">
-        {visibleCards.map((rep) => (
+        {visibleCards.map((card) => (
           <article
-            key={rep.id}
-            className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md h-full"
+            key={card.id}
+            className="bg-light-surface border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-md"
           >
-            <div>
+            <div className="flex flex-col gap-2">
               <span
-                className={`px-2.5 py-0.5 rounded-full font-label text-label-sm ${rep.badgeCls}`}
+                className={`self-start px-2.5 py-0.5 rounded-full font-label text-label-sm ${card.badgeCls}`}
               >
-                {rep.kategori}
+                {card.kategori}
               </span>
-              <h2 className="font-headline text-headline-sm text-light-on-surface mt-2">
-                {rep.title}
-              </h2>
-              <p className="font-body text-body-sm text-light-on-surface-variant mt-1">
-                {rep.desc}
-              </p>
+              <h2 className="font-headline text-headline-sm text-light-on-surface">{card.title}</h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">{card.desc}</p>
             </div>
-            <div className="flex items-center gap-gutter-sm pt-2 border-t border-light-outline-variant">
-              <button
-                type="button"
-                onClick={() => handleDownloadPdf(rep)}
-                className="flex-1 py-2 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary transition-colors"
-              >
-                Unduh PDF
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDownloadCsv(rep)}
-                className="flex-1 py-2 rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors"
-              >
-                Excel
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={exportingId !== null}
+              onClick={() => void handleExport(card.id)}
+              className="w-full py-2 rounded border border-light-outline-variant font-label text-label-md hover:bg-light-surface-container-low inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[18px]">file_download</span>
+              <span>{exportingId === card.id ? 'Mengekspor...' : 'Unduh CSV'}</span>
+            </button>
           </article>
         ))}
       </section>
